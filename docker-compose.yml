@@ -1,0 +1,39 @@
+# Sobe o backend: `docker compose up -d --build`. O login local está em docker-compose.auth.yml e o serviço do aplicativo
+# no repositório próprio dele; os dois rodam fora deste compose, na máquina (host.docker.internal).
+# Postgres (só se o banco for ligado): `docker compose --profile banco up -d postgres`.
+services:
+  app:
+    build: .
+    ports:
+      - '3020:3020'
+    environment:
+      NODE_ENV: development
+      PORT: '3020'
+      SERVICO_AUTENTICACAO_URL: http://host.docker.internal:3000
+      SERVICO_TEMPLATE_URL: http://host.docker.internal:3030
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3020/health >/dev/null || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ['banco']
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: backend_template
+    ports:
+      - '5451:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 3s
+      retries: 30
+
+volumes:
+  postgres_data:

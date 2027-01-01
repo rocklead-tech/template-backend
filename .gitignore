@@ -1,0 +1,50 @@
+# compiled output
+/dist
+/node_modules
+.env
+versao.log
+versao.error.log
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+
+# Tests
+/coverage
+/.nyc_output
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+
+.npmrc_local
+# Segredos (nunca versionar; ver plano-refatoracao.md, secao 2)
+.env.*
+!.env.example
+
+# Gerados
+coverage/
+dist/
+logs/
+tsconfig.build.tsbuildinfo

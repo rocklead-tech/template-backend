@@ -1,0 +1,50 @@
+# Login local para testar o template: Postgres próprio (sem porta publicada) + servico-autenticacao construído de
+# ../servico-autenticacao (só leitura), na porta 3000. Uso:
+#   npm run auth:subir    (sobe, roda o infra/auth-local/semear.js dentro do container e reinicia o auth)
+#   npm run auth:descer   (para e apaga o banco do login local)
+# Conta de teste (só neste login local): teste@template.test / Teste@123.
+# Todos os segredos abaixo são de desenvolvimento e não valem em lugar nenhum.
+name: template-auth
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: autenticacao
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d autenticacao']
+      interval: 3s
+      retries: 30
+
+  auth:
+    build: ../servico-autenticacao
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      NODE_ENV: development
+      PORT: '3000'
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: autenticacao
+      DB_SCHEMA: public
+      JWT_REPO: ARRAY
+      JWT_SECRET: segredo-jwt-so-para-o-login-local-do-template
+      COOKIE_SECRET: segredo-cookie-so-para-o-login-local-do-template
+      AUTENTICACAO_INTEGRACAO_API_KEY: chave-de-integracao-do-login-local-do-template
+      CORS_ORIGINS: http://localhost:4400
+      # Login por e-mail e senha: só com isto ligado e para os e-mails do domínio de teste.
+      LOGIN_INTERNO_TESTES: 'true'
+      LOGIN_INTERNO_DOMINIOS: template.test
+    # Migrations e depois o serviço. O semear.js roda em seguida pelo `npm run auth:subir` (docker compose exec, pela
+    # entrada padrão): sem arquivo montado, funciona igual no Linux e no Docker do WSL.
+    command: sh -c "node node_modules/typeorm/cli.js -d dist/shared/database/data-source.js migration:run && node dist/main"
+    ports:
+      - '3000:3000'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1']
+      interval: 3s
+      retries: 60
